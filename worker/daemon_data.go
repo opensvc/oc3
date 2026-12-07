@@ -81,3 +81,20 @@ func mapToInt(m map[string]any, defaultValue int, k ...string) int {
 func mapToMap(m map[string]any, defaultValue map[string]any, k ...string) map[string]any {
 	return mapToA(m, defaultValue, k...).(map[string]any)
 }
+
+// mapToMapFirst returns the map at the first of names present in m, or
+// defaultValue when none is. The agents at data level 2 (om3 api 5) name the
+// maps of their daemon data in the singular ("resource", "peer"): the readers
+// give the new name first and the old one after, so the collector reads the
+// agents on either side of the upgrade.
+func mapToMapFirst(m map[string]any, defaultValue map[string]any, names ...string) map[string]any {
+	for _, name := range names {
+		if v, ok := m[name]; ok && v != nil {
+			if vm, ok := v.(map[string]any); ok {
+				return vm
+			}
+			return defaultValue
+		}
+	}
+	return defaultValue
+}

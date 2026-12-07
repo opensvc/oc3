@@ -138,7 +138,7 @@ func (d *daemonDataV3) nodeHeartbeat(nodename string) ([]heartbeatData, error) {
 		if state != "running" {
 			continue
 		}
-		for peer, i := range mapToMap(stream, nilMap, "peers") {
+		for peer, i := range mapToMapFirst(stream, nilMap, "peer", "peers") {
 			v, ok := i.(map[string]any)
 			if !ok {
 				continue
@@ -245,7 +245,7 @@ func (d *daemonDataV3) InstanceStatus(objectName string, nodename string) *insta
 	// TODO: verify v3 encap
 	instanceStatus.encap = mapToMap(status, nilMap, "encap")
 
-	instanceStatus.resources = mapToMap(status, nilMap, "resources")
+	instanceStatus.resources = mapToMapFirst(status, nilMap, "resource", "resources")
 
 	if frozenAt, _ := time.Parse(time.RFC3339Nano, status["frozen_at"].(string)); frozenAt.After(time.Time{}) {
 		instanceStatus.MonFrozen = 1
@@ -266,7 +266,7 @@ func (d *daemonDataV3) InstanceStatus(objectName string, nodename string) *insta
 	instanceStatus.MonAppStatus = statusGroup["app"]
 	instanceStatus.MonSyncStatus = statusGroup["sync"]
 
-	configResources := mapToMap(config, nilMap, "resources")
+	configResources := mapToMapFirst(config, nilMap, "resource", "resources")
 	for rid := range instanceStatus.resources {
 		instanceStatus.resourceMonitored[rid] = mapToBool(configResources, false, rid, "is_monitored")
 	}

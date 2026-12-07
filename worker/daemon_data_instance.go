@@ -35,7 +35,7 @@ func (i *instanceData) InstanceResources() []*cdb.DBInstanceResource {
 				if s, ok := encapRid["hostname"].(string); ok {
 					vmName = s
 				}
-				if encapResources, ok := encapRid["resources"].(map[string]any); ok {
+				if encapResources := mapToMapFirst(encapRid, nil, "resource", "resources"); encapResources != nil {
 					for encapRID, encapAResource := range encapResources {
 						l = append(l, aToInstanceResource(encapAResource.(map[string]any), i.SvcID, i.NodeID, vmName, encapRID,
 							i.resourceMonitored[encapRID]))
@@ -139,7 +139,7 @@ func (i *instanceData) Container(id string) *instanceData {
 	} else if _, ok := encap["status_group"]; !ok {
 		// v3 encap has no status_group, compute it from the encap resources
 		var nilMap map[string]any
-		statusGroup = resourcesStatusGroups(mapToMap(encap, nilMap, "resources"))
+		statusGroup = resourcesStatusGroups(mapToMapFirst(encap, nilMap, "resource", "resources"))
 	}
 	if statusGroup != nil {
 		dbI.MonIpStatus = mergeM[i.MonIpStatus+","+statusGroup["ip"]]
@@ -179,7 +179,7 @@ func (i *instanceData) Container(id string) *instanceData {
 	var nilMap map[string]any
 	return &instanceData{
 		DBInstanceStatus:  dbI,
-		resources:         mapToMap(encap, nilMap, "resources"),
+		resources:         mapToMapFirst(encap, nilMap, "resource", "resources"),
 		fromOutsideStatus: mapToS(i.resources, "", id, "status"),
 	}
 }
