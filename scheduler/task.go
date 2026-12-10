@@ -68,7 +68,6 @@ var (
 		TaskAlert1D,
 		TaskMetrics,
 		TaskServicesAvailability,
-		TaskTouchInstances,
 		TaskPurgeDeletedInstances,
 		TaskExpireActions,
 		TaskPurgeServices,
@@ -437,10 +436,18 @@ func parseMaxAgeKey(key string) (time.Duration, error) {
 // parseMaxAgeKey, the task accepting other values, like 0 disabling the
 // purge_services age based purge and the purge_nodes purge, their default.
 var maxAgeParsers = map[string]func() (time.Duration, error){
-	"scheduler.task.purge_services.max_age":  purgeServicesMaxAge,
-	"scheduler.task.purge_nodes.max_age":     purgeNodesMaxAge,
-	"scheduler.task.touch_instances.max_age": touchInstancesMaxAge,
-	cdb.DeletedInstancesMaxAgeKey:            deletedInstancesMaxAge,
+	"scheduler.task.purge_services.max_age": purgeServicesMaxAge,
+	"scheduler.task.purge_nodes.max_age":    purgeNodesMaxAge,
+	cdb.DeletedInstancesMaxAgeKey:           deletedInstancesMaxAge,
+}
+
+// obsoleteMaxAges are the max_age settings of the tasks removed, ignored
+// with a warning rather than refused, by the setting replacing them: a
+// configuration keeping one still starts.
+var obsoleteMaxAges = map[string]string{
+	// The workers move the dates of the instances and resources at each
+	// daemon ping and status.
+	"scheduler.task.touch_instances.max_age": cdb.FeedTouchMaxAgeKey,
 }
 
 // ValidateMaxAges verifies all the scheduler.task.<name>.max_age settings,
@@ -450,6 +457,10 @@ func ValidateMaxAges() error {
 	var errs []error
 	for _, key := range viper.AllKeys() {
 		if !strings.HasPrefix(key, "scheduler.task.") || !strings.HasSuffix(key, ".max_age") {
+			continue
+		}
+		if replacement, ok := obsoleteMaxAges[key]; ok {
+			slog.Warn(fmt.Sprintf("%s is obsolete and ignored: see %s", key, replacement))
 			continue
 		}
 		parse := func() (time.Duration, error) { return parseMaxAgeKey(key) }

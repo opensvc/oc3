@@ -5,6 +5,7 @@ import (
 
 	"github.com/spf13/viper"
 
+	"github.com/opensvc/oc3/cdb"
 	"github.com/opensvc/oc3/oc2websocket"
 )
 
@@ -176,9 +177,6 @@ func setDefaultSchedulerConfig() {
 	viper.SetDefault(s+".task.scrub_node_hba.max_age", "7d")
 	viper.SetDefault(s+".task.scrub_object.max_age", "15m")
 	viper.SetDefault(s+".task.scrub_packages.max_age", "100d")
-	// The dates of the instances and resources follow the last_comm of their
-	// node once this much behind, for the readers of the columns: 0 disables.
-	viper.SetDefault(s+".task.touch_instances.max_age", "5m")
 	// The instances a feed or a scrub deletes stay this long in the trash,
 	// their linked data hidden, before they are purged: 0 purges at once.
 	viper.SetDefault(s+".task.purge_deleted_instances.max_age", "24h")
@@ -307,6 +305,11 @@ func initConfig() error {
 	setDefaultFormRunnerConfig()
 
 	viper.SetDefault("git.user_email", "nobody@localhost.localdomain")
+
+	// The workers move the dates of the instances and resources of the nodes
+	// at each daemon ping and status, those this much behind the last_comm
+	// of their node, as the old collector: 0 leaves it to the scheduler.
+	viper.SetDefault(cdb.FeedTouchMaxAgeKey, "30s")
 
 	// config file
 	viper.SetConfigName("config")

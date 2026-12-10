@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -109,5 +110,65 @@ func TestTouchInstancesNoNode(t *testing.T) {
 	odb := &DB{DB: rec, HasTx: true, Metrics: testMetrics(), Session: NewSession(rec, nil)}
 	if _, err := odb.TouchInstances(context.Background(), nil, time.Minute); err != nil || len(rec.queries) != 0 {
 		t.Errorf("err %v, %d statements, want none", err, len(rec.queries))
+	}
+}
+
+// TestParseFeedTouchMaxAge checks 0 and empty disable the touch of the feeds,
+// a duration of a second or more is taken, a shorter one or a word refused.
+func TestParseFeedTouchMaxAge(t *testing.T) {
+	cases := []struct {
+		value   string
+		want    time.Duration
+		wantErr bool
+	}{
+		{"", 0, false},
+		{"0", 0, false},
+		{" 0 ", 0, false},
+		{"30s", 30 * time.Second, false},
+		{"1s", time.Second, false},
+		{"5m", 5 * time.Minute, false},
+		{"500ms", 0, true},
+		{"often", 0, true},
+	}
+	for _, c := range cases {
+		got, err := ParseFeedTouchMaxAge(c.value)
+		if (err != nil) != c.wantErr {
+			t.Errorf("%q: err = %v, wantErr %v", c.value, err, c.wantErr)
+			continue
+		}
+		if got != c.want {
+			t.Errorf("%q: got %s, want %s", c.value, got, c.want)
+		}
+	}
+}
+
+// TestTouchNodesInstances checks the nodes are moved in their order, once,
+// by batches of TouchBatch, the counts summed and the errors of a batch not
+// stopping the next ones.
+func TestTouchNodesInstances(t *testing.T) {
+	rec := &touchRecorder{fail: "resmon_log_last", rows: map[string]int64{"svcmon": 2}}
+	odb := &DB{DB: rec, HasTx: true, Metrics: testMetrics(), Session: NewSession(rec, nil)}
+
+	ids := make([]string, 0, TouchBatch+2)
+	for i := TouchBatch; i >= 0; i-- {
+		ids = append(ids, fmt.Sprintf("n%04d", i))
+	}
+	ids = append(ids, "n0000")
+	counts, err := odb.TouchNodesInstances(context.Background(), ids, 30*time.Second)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("got %v, want the resmon_log_last errors", err)
+	}
+	if want := 2 * len(touchTables); len(rec.queries) != want {
+		t.Fatalf("%d statements, want %d: two batches of a statement by table", len(rec.queries), want)
+	}
+	first, second := rec.args[0], rec.args[len(touchTables)]
+	if len(first) != TouchBatch+1 || first[0] != "n0000" || first[TouchBatch-1] != fmt.Sprintf("n%04d", TouchBatch-1) || first[TouchBatch] != int64(30) {
+		t.Errorf("first batch args %v..., want n0000..n%04d sorted, once, then 30", first[:2], TouchBatch-1)
+	}
+	if want := []any{fmt.Sprintf("n%04d", TouchBatch), int64(30)}; !slices.Equal(second, want) {
+		t.Errorf("second batch args %v, want %v", second, want)
+	}
+	if counts["svcmon"] != 4 {
+		t.Errorf("counts %v, want svcmon 4", counts)
 	}
 }
