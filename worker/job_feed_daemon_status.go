@@ -997,11 +997,14 @@ func (d *jobFeedDaemonStatus) dbUpdateInstances(ctx context.Context) error {
 	}
 
 	// The instances reported unchanged are confirmed by the last_comm of their
-	// node, written by dbFetchNodes: their rows are not rewritten (see
-	// cdb.lastSeen, and the touch_instances task, which moves their dates
-	// later), but their views refresh as when they were.
+	// node, written by dbFetchNodes (see cdb.lastSeen): their dates follow it,
+	// as the old collector rewrote them at each status, and their views
+	// refresh as when they were.
 	if len(objectIDsToPingByNodeID) > 0 {
 		d.oDb.SetChange("svcmon", "resmon")
+	}
+	if err := touchInstances(ctx, d.oDb, d.byNodeID); err != nil {
+		return fmt.Errorf("dbUpdateInstances: %w", err)
 	}
 	for nodeID, objectIDs := range objectIDsToDropByNodeID {
 		slog.Debug("drop instances: objectIDsToDropByNodeID")

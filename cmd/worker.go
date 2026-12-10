@@ -65,6 +65,9 @@ func (t *workerT) run() error {
 	if _, err := cdb.ParseDeletedInstancesMaxAge(viper.GetString(cdb.DeletedInstancesMaxAgeKey)); err != nil {
 		return err
 	}
+	if _, err := cdb.ParseFeedTouchMaxAge(viper.GetString(cdb.FeedTouchMaxAgeKey)); err != nil {
+		return err
+	}
 
 	if ok, errC := start(t); ok {
 		slog.Info(t.Section() + " started")

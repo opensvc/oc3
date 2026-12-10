@@ -60,6 +60,7 @@ func (d *jobFeedDaemonPing) Operations() []operation {
 		{name: "getData", do: d.getData},
 		{name: "dbFetchNodes", do: d.dbFetchNodes},
 		{name: "dbFindObjects", do: d.dbFindObjects},
+		{name: "dbTouchInstances", do: d.dbTouchInstances},
 		{name: "dbPingObjects", do: d.dbPingObjects},
 		{name: "cacheObjectsWithoutConfig", do: d.cacheObjectsWithoutConfig},
 		{name: "pushFromTableChanges", do: d.pushFromTableChanges},
@@ -87,8 +88,8 @@ func (d *jobFeedDaemonPing) getData(ctx context.Context) error {
 // dbFetchNodes fetch the data nodes (that are associated with caller node ID) from the database
 // and sets d.byNodeID and d.clusterID.
 // It also updates node last_comm field: the instances and the resources of the
-// nodes are confirmed by it, their rows are not rewritten (see cdb.lastSeen,
-// and the touch_instances task, which moves their dates later).
+// nodes are confirmed by it (see cdb.lastSeen), their dates follow it in
+// dbTouchInstances.
 func (d *jobFeedDaemonPing) dbFetchNodes(ctx context.Context) (err error) {
 	var (
 		dbNodes []*cdb.DBNode
@@ -121,6 +122,13 @@ func (d *jobFeedDaemonPing) dbFetchNodes(ctx context.Context) (err error) {
 	// the views of those refresh as when the rows were rewritten.
 	d.oDb.SetChange("svcmon", "resmon")
 	return nil
+}
+
+// dbTouchInstances moves the dates of the instances and resources of the
+// nodes to their last_comm, as the old collector did at each ping (see
+// touchInstances).
+func (d *jobFeedDaemonPing) dbTouchInstances(ctx context.Context) error {
+	return touchInstances(ctx, d.oDb, d.byNodeID)
 }
 
 func (d *jobFeedDaemonPing) dbFindObjects(ctx context.Context) (err error) {

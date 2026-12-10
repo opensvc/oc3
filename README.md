@@ -83,6 +83,18 @@ messenger:
   metrics:
     enable: true
 
+worker:
+  touch_instances:
+    # At each daemon ping and status, the workers move the dates of the
+    # instances and resources of the nodes of the cluster (svcmon.mon_updated,
+    # svcmon_log_last.mon_end, resmon.updated, resmon_log_last.res_end) to the
+    # last_comm of their node, those max_age or more behind it, as the old
+    # collector did, for the SQL reading these columns: oc3 itself reads the
+    # latest of the date and of last_comm. Read by all the workers. A longer
+    # max_age writes less; 0 disables it, the columns then keep the date of
+    # the last change. Default 30s, 1s minimum.
+    max_age: 30s
+
 worker.slow:
   addr: 127.0.0.1:8100
   tx: true
