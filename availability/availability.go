@@ -19,8 +19,9 @@ const Fresh = 15 * time.Minute
 
 // availableStatuses are the availability statuses during which a service is
 // available, the "up" ranges of service_availability(); every other status, and
-// the time no status covers, is downtime.
-var availableStatuses = map[string]bool{"up": true, "stdby up": true}
+// the time no status covers, is downtime. "standby" is the "stdby up" of the
+// agents from om3 3.0.4.
+var availableStatuses = map[string]bool{"up": true, "stdby up": true, "standby": true}
 
 type interval struct{ from, to time.Time }
 
@@ -115,7 +116,7 @@ func subtract(a, b []interval) []interval {
 // Compute computes the availability of a service from now-days to
 // now, from the start of its history when that is later, as
 // service_availability() of the historical collector: the downtime is every
-// moment the service was neither up nor standby up, the time no status covers
+// moment the service was neither up nor standby, the time no status covers
 // included, but the parts justified with account off, which are left out of the
 // count.
 func Compute(periods []cdb.StatusPeriod, acks []cdb.StatusAck, days int, now time.Time) Result {
