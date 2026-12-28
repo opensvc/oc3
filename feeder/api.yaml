@@ -1132,7 +1132,15 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     '409':
-      description: Conflict
+      description: |
+        Conflict. The refusal of a node whose cluster no member confirmed yet
+        ends by itself, and has a Retry-After header: the request is to be
+        sent again.
+      headers:
+        Retry-After:
+          description: the seconds to wait for before sending the request again
+          schema:
+            type: integer
       content:
         application/json:
           schema:

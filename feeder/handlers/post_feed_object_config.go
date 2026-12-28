@@ -25,7 +25,7 @@ func (a *Api) PostObjectConfig(c echo.Context) error {
 
 	clusterID := clusterIDFromContext(c)
 	if clusterID == "" {
-		return JSONProblemf(c, http.StatusConflict, "refused: authenticated node doesn't define cluster id")
+		return a.noClusterProblem(c, log, nodeID)
 	}
 	var payload feeder.PostObjectConfigJSONRequestBody
 	if err := c.Bind(&payload); err != nil {

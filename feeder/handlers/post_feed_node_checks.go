@@ -30,7 +30,7 @@ func (a *Api) PostNodeChecks(c echo.Context) error {
 	}
 	clusterID := clusterIDFromContext(c)
 	if clusterID == "" {
-		return JSONProblemf(c, http.StatusConflict, "refused: authenticated node doesn't define cluster id")
+		return a.noClusterProblem(c, log, nodeID)
 	}
 	var payload feeder.PostNodeChecksJSONRequestBody
 	if err := c.Bind(&payload); err != nil {

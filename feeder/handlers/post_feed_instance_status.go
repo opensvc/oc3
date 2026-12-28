@@ -37,7 +37,7 @@ func (a *Api) PostInstanceStatus(c echo.Context, params feeder.PostInstanceStatu
 
 	clusterID := clusterIDFromContext(c)
 	if clusterID == "" {
-		return JSONProblemf(c, http.StatusConflict, "refused: authenticated node doesn't define cluster id")
+		return a.noClusterProblem(c, log, nodeID)
 	}
 
 	var payload feeder.PostInstanceStatusJSONRequestBody
