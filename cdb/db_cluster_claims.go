@@ -114,6 +114,19 @@ func (oDb *DB) ClaimClusterMembership(ctx context.Context, nodeID, clusterID str
 	return ClusterClaimNew, nil
 }
 
+// NodeClusterClaimPending returns whether the node nodeID, authenticated with
+// no cluster, is to have one soon: it claims a cluster no member confirmed
+// yet, or was confirmed since its authentication.
+func (oDb *DB) NodeClusterClaimPending(ctx context.Context, nodeID string) (bool, error) {
+	const query = "SELECT EXISTS (SELECT 1 FROM node_cluster_claims WHERE node_id = ?)" +
+		" OR EXISTS (SELECT 1 FROM nodes WHERE node_id = ? AND cluster_id != '')"
+	var pending bool
+	if err := oDb.DB.QueryRowContext(ctx, query, nodeID, nodeID).Scan(&pending); err != nil {
+		return false, fmt.Errorf("NodeClusterClaimPending: %w", err)
+	}
+	return pending, nil
+}
+
 // ConfirmClusterClaims makes members of the cluster the nodes claiming it
 // whose names the daemon status of a confirmed member lists. The caller is
 // responsible for the member being confirmed. A name claimed by several

@@ -142,3 +142,28 @@ func TestDashboardNodeClusterClaims(t *testing.T) {
 		t.Fatalf("got %+v, want none", got)
 	}
 }
+
+// TestNodeClusterClaimPending checks a node is to have a cluster while its
+// claim waits and once a member confirmed it, and not without a claim.
+func TestNodeClusterClaimPending(t *testing.T) {
+	odb := testDashboardDB(testClaimDB(t))
+	ctx := context.Background()
+	check := func(step, nodeID string, want bool) {
+		t.Helper()
+		if got, err := odb.NodeClusterClaimPending(ctx, nodeID); err != nil {
+			t.Fatalf("%s: %v", step, err)
+		} else if got != want {
+			t.Errorf("%s: got %v, want %v", step, got, want)
+		}
+	}
+	check("no claim", "j", false)
+	check("unknown node", "unknown", false)
+	if claim, err := odb.ClaimClusterMembership(ctx, "j", testClaimClusterA); err != nil || claim != ClusterClaimPending {
+		t.Fatalf("got claim %s, %v", claim, err)
+	}
+	check("claim pending", "j", true)
+	if _, err := odb.ConfirmClusterClaims(ctx, testClaimClusterA, []string{"a1", "a2", "j"}); err != nil {
+		t.Fatal(err)
+	}
+	check("claim confirmed", "j", true)
+}

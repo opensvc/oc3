@@ -43,7 +43,7 @@ func (a *Api) PostInstanceAction(c echo.Context) error {
 
 	ClusterID := clusterIDFromContext(c)
 	if ClusterID == "" {
-		return JSONProblemf(c, http.StatusConflict, "refused: authenticated node doesn't define cluster id")
+		return a.noClusterProblem(c, log, nodeID)
 	}
 
 	var payload feeder.PostInstanceActionJSONRequestBody
