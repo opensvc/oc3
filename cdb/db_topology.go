@@ -83,8 +83,9 @@ type TopologyVertex struct {
 	Layer  string `json:"layer"`
 	Label  string `json:"label"`
 	Detail string `json:"detail,omitempty"`
-	// Status is the availability of a service: up, down, warn, stdby up,
-	// stdby down, n/a, or undef when not updated for 15 minutes.
+	// Status is the availability of a service: up, down, warn, standby, n/a,
+	// or undef when not updated for 15 minutes. The agents before om3 3.0.4
+	// say stdby up and stdby down.
 	Status string `json:"status,omitempty"`
 	NodeID string `json:"node_id,omitempty"`
 	SvcID  string `json:"svc_id,omitempty"`

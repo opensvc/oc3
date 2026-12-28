@@ -19,7 +19,7 @@ func (oDb *DB) TranslateEncapNodename(ctx context.Context, svcID, nodeID string)
 		rows    *sql.Rows
 		hasRow1 bool
 
-		containerStatusMatch = []string{"up", "stdby up", "n/a"}
+		containerStatusMatch = []string{"up", "stdby up", "standby", "n/a"}
 	)
 
 	rows, err = oDb.DB.QueryContext(ctx, query, nodeID, svcID)

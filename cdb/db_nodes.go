@@ -511,7 +511,7 @@ func (oDb *DB) UpdateVirtualAssets(ctx context.Context) error {
            m.node_id=n.node_id AND
            m.mon_vmname=n2.nodename AND
            m.mon_vmtype IN ('ldom', 'hpvm', 'kvm', 'xen', 'vbox', 'ovm', 'esx', 'zone', 'lxc', 'jail', 'vz', 'srp') and
-           m.mon_containerstatus IN ("up", "stdby up", "warn")`
+           m.mon_containerstatus IN ("up", "stdby up", "standby", "warn")`
 	if count, err := oDb.execCountContext(ctx, request); err != nil {
 		return err
 	} else if count > 0 {

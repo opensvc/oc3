@@ -45,6 +45,14 @@ func TestServiceAvailability(t *testing.T) {
 		t.Errorf("overlap: %+v", r)
 	}
 
+	// An instance standby counts as it did when named "stdby up", down it does not.
+	for avail, want := range map[string]time.Duration{"standby": time.Hour, "stdby up": time.Hour, "stdby down": 0, "down": 0} {
+		l := []cdb.StatusPeriod{{Avail: avail, Begin: f(-time.Hour), End: f(-time.Minute)}}
+		if r = Compute(l, nil, 1, now); r.Available != want {
+			t.Errorf("%s: %+v", avail, r)
+		}
+	}
+
 	// A stale last status leaves the time since as downtime.
 	stale := []cdb.StatusPeriod{{Avail: "up", Begin: f(-4 * time.Hour), End: f(-2 * time.Hour)}}
 	if r = Compute(stale, nil, 1, now); r.Available != 2*time.Hour || r.Counted != 4*time.Hour {

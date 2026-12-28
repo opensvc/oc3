@@ -4,6 +4,9 @@ var (
 	// hypervisorContainerMergeMap is the merge map rules from hypervisor +
 	// encap instance status:
 	// map[<hypervisor status>,<encap status>] -> <merged status>
+	// "standby" is what om3 says from 3.0.4 in place of "stdby up", "down" in
+	// place of "stdby down". A hypervisor and its guest may run different
+	// versions.
 	// TODO: confirm zero status "" have same meaning as "n/a"
 	// TODO: or add "undef" status ?
 	hypervisorContainerMergeMap = map[string]string{
@@ -14,6 +17,7 @@ var (
 		"up,":           "up",
 		"up,stdby up":   "up",
 		"up,stdby down": "warn",
+		"up,standby":    "up",
 
 		"down,up":         "warn",
 		"down,down":       "down",
@@ -22,6 +26,7 @@ var (
 		"down,":           "down",
 		"down,stdby up":   "stdby up",
 		"down,stdby down": "stdby down",
+		"down,standby":    "standby",
 
 		"warn,up":         "warn",
 		"warn,down":       "down",
@@ -30,6 +35,7 @@ var (
 		"warn,":           "warn",
 		"warn,stdby up":   "warn",
 		"warn,stdby down": "warn",
+		"warn,standby":    "warn",
 
 		"n/a,up":         "up",
 		"n/a,down":       "down",
@@ -38,6 +44,7 @@ var (
 		"n/a,":           "n/a",
 		"n/a,stdby up":   "stdby up",
 		"n/a,stdby down": "stdby down",
+		"n/a,standby":    "standby",
 
 		"stdby up,up":         "up",
 		"stdby up,down":       "stdby up",
@@ -46,6 +53,7 @@ var (
 		"stdby up,":           "stdby up",
 		"stdby up,stdby up":   "stdby up",
 		"stdby up,stdby down": "warn",
+		"stdby up,standby":    "standby",
 
 		"stdby down,up":         "warn",
 		"stdby down,down":       "stdby down",
@@ -54,6 +62,16 @@ var (
 		"stdby down,":           "stdby down",
 		"stdby down,stdby up":   "warn",
 		"stdby down,stdby down": "stdby down",
+		"stdby down,standby":    "warn",
+
+		"standby,up":         "up",
+		"standby,down":       "standby",
+		"standby,warn":       "warn",
+		"standby,n/a":        "standby",
+		"standby,":           "standby",
+		"standby,stdby up":   "standby",
+		"standby,stdby down": "warn",
+		"standby,standby":    "standby",
 
 		",up":         "up",
 		",down":       "down",
@@ -62,5 +80,6 @@ var (
 		",":           "n/a",
 		",stdby up":   "stdby up",
 		",stdby down": "stdby down",
+		",standby":    "standby",
 	}
 )
